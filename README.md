@@ -1,8 +1,9 @@
 # Breeze TTS 2 MLX backend
 
 This backend targets Apple-Silicon Macs, including the M1 Pro. It runs the
-untouched source checkpoint as `original`, or creates INT8 and INT4 artifacts
-for lower memory use. There are no separate FP16 or FP32 artifacts. It uses:
+untouched source checkpoint as `original`, can download a ready-to-run INT8
+artifact, or creates INT8 and INT4 artifacts locally for lower memory use.
+There are no separate FP16 or FP32 artifacts. It uses:
 
 - MLX 8-bit or 4-bit affine weight-only quantization for the active text
   encoder, Qwen3 backbone, depth decoder, text/audio embeddings, and depth
@@ -48,6 +49,10 @@ sox --version
 
 ## 2. Download the original checkpoint
 
+Skip this section if you only want to use the published INT8 checkpoint in
+section 3. The original checkpoint is needed for original-precision inference
+or local INT8/INT4 conversion.
+
 The `chkpt/` directory in this repository contains metadata only. Download both
 main safetensors shards and the complete audio tokenizer to `chkpt-full`:
 
@@ -61,10 +66,24 @@ uv run huggingface-cli download BreezeBlue/Breeze-TTS-2 \
 directly from the source shards and preserves every source dtype; it does not
 create a floating-point conversion beside it.
 
-## 3. Convert active main weights
+## 3. Download INT8 weights or convert locally
 
-Only INT8 and INT4 create converted artifacts. INT8 is the default and does not
-require a precision flag:
+For INT8 inference without downloading and converting the original checkpoint,
+download the ready-to-run MLX artifact from
+[`rishikksh20/Breeze-TTS-2-mlx`](https://huggingface.co/rishikksh20/Breeze-TTS-2-mlx):
+
+```bash
+uv run hf download rishikksh20/Breeze-TTS-2-mlx \
+  --local-dir chkpt-mlx-int8
+```
+
+No conversion is required. The downloaded directory is self-contained and
+includes the unchanged FP32 Qwen audio tokenizer. You can proceed directly to
+[inference](#4-run-inference).
+
+To build the artifact locally instead, first download the original checkpoint
+as described above. Only INT8 and INT4 create converted artifacts. INT8 is the
+default and does not require a precision flag:
 
 ```bash
 uv run python -m breeze_tts_mlx.convert chkpt-full chkpt-mlx-int8 \
